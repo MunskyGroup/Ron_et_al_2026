@@ -8,11 +8,18 @@
 MODELS=${@:-1 2 3 4 5}
 CPUS=12
 MATLAB_MODULE=matlab/2025a   # check the exact name with: module avail matlab
+BLAS_MODULE=openblas/0.3.7   # provides cblas.h / libopenblas for SSIT's FSP mex (expokitC)
+
+# The openblas module does not put cblas.h on the compiler include path, so
+# locate it (from the module's root/library variables) and export CPATH and
+# LIBRARY_PATH, which gcc (and hence mex) reads. Runs inside each job after
+# the module is loaded; prints what it found to the job's log.
+BLAS_SETUP='for d in ${OPENBLAS_ROOT:+$OPENBLAS_ROOT/lib} ${OPENBLAS_DIR:+$OPENBLAS_DIR/lib} ${OPENBLAS_HOME:+$OPENBLAS_HOME/lib} $(echo "$CPATH:$C_INCLUDE_PATH:$LIBRARY_PATH:$LD_LIBRARY_PATH" | tr ":" " "); do r=${d%/lib*}; r=${r%/include*}; for c in "$r/include" "$r/include/openblas" "$d"; do if [ -f "$c/cblas.h" ]; then export CPATH="$c${CPATH:+:$CPATH}"; export LIBRARY_PATH="$r/lib:$r/lib64${LIBRARY_PATH:+:$LIBRARY_PATH}"; export LD_LIBRARY_PATH="$r/lib:$r/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; echo "cblas.h found in $c"; break 2; fi; done; done; [ -n "$(echo $CPATH | tr ":" "\n" | while read p; do [ -f "$p/cblas.h" ] && echo y; done)" ] || echo "WARNING: cblas.h not found; FSP mex will fall back to MATLAB"'
 
 for n in $MODELS; do
     MCMD="addpath(genpath('src'));addpath(genpath('../SSIT'));rng('shuffle');d=pwd;cd('../SSIT');install(0,0,0,1,0,1);cd(d);addpath(genpath('tmpPropensityFunctions'));fitSSAModels(${n});"
     sbatch --job-name=fitSSA${n} --cpus-per-task=${CPUS} \
         --output=logSSA${n}.txt --error=errSSA${n}.txt \
-        --wrap="module load ${MATLAB_MODULE}; srun matlab -batch \"${MCMD}\" < /dev/null"
+        --wrap="module load ${MATLAB_MODULE} ${BLAS_MODULE}; ${BLAS_SETUP}; srun matlab -batch \"${MCMD}\" < /dev/null"
     sleep 60   # stagger starts: jobs share the model library and parameter files
 done
