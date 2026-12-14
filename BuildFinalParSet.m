@@ -11,7 +11,7 @@ for i = 1:size(models,1)
              'MHResultsAll');
     X = R.MHResultsAll.mhSamples;
     X = X(floor(size(X,1)/2)+1:end, :);
-    covPost = cov(X)/3; % Reduce step size to be less aggressive.
+    covPost = cov(X)/6; % Reduce step size to be less aggressive.
     nDistinct = size(unique(X, 'rows'), 1);
     if nDistinct <= size(X,2) || any(~isfinite(covPost(:)))
         warning('%s: only %d distinct samples in the second half of the chain; keeping the tuning covPost.', ...
