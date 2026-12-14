@@ -232,7 +232,20 @@ if isfile(tuningFile)
         fprintf('Saved calibration in %s does not match levels/outlierFraction; it will be redone.\n', tuningFile);
         calibration = [];
     end
-    fprintf('Resuming sequential ABC tuning from %s (round %d, scaleMH = %g).\n', tuningFile, iRound, scaleMH);
+    if ~isTuning && ~isFinal
+        % This model's fit already finished (e.g. on another machine and
+        % pulled from git). Return the saved results instead of refitting.
+        if ~isfile(resultFile)
+            error('fitSSAModels:noResults', ['%s says the fit is complete, but %s is missing. ', ...
+                'Move or delete the tuning file to refit.'], tuningFile, resultFile);
+        end
+        R = load(resultFile, 'MHResultsAll');
+        MHResultsAll = R.MHResultsAll;
+        fprintf(['Sequential ABC for %s already complete (%s). Returning saved results; ', ...
+            'move or delete %s to refit.\n'], cfg.name, resultFile, tuningFile);
+    else
+        fprintf('Resuming sequential ABC tuning from %s (round %d, scaleMH = %g).\n', tuningFile, iRound, scaleMH);
+    end
 else
     P = load(parsFile, covName);
     if isfield(P, covName)
