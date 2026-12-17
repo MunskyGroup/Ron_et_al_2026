@@ -1,26 +1,60 @@
 close all
-A = load('savedResults/SSALikelihood/SeqABC_TVandSat_chain.mat');
-B = load('savedResults/SSALikelihood/SeqABC_NoTV_chain.mat');
-C = load('savedResults/SSALikelihood/SeqABC_NoSat_chain.mat');
-D = load('savedResults/SSALikelihood/SeqABC_LinDecay_chain.mat');
-E = load('savedResults/SSALikelihood/SeqABC_Mechanistic_chain.mat');
-figure
-for iii = 1:6
-    for jjj = iii+1:7
-        subplot(6,6,(iii-1)*6+jjj-1)
-        scatter(A.smpl(~isnan(A.value),jjj),smpl(~isnan(A.value),iii),16,[1:sum(~isnan(A.value))])
-        hold on
-        scatter(B.smpl(~isnan(B.value),jjj),smpl(~isnan(B.value),iii),16,[1:sum(~isnan(B.value))])
-        scatter(C.smpl(~isnan(C.value),jjj),smpl(~isnan(C.value),iii),16,[1:sum(~isnan(C.value))])
-        scatter(D.smpl(~isnan(D.value),jjj),smpl(~isnan(D.value),iii),16,[1:sum(~isnan(D.value))])
-        scatter(E.smpl(~isnan(E.value),jjj),smpl(~isnan(E.value),iii),16,[1:sum(~isnan(E.value))])
+
+addpath(genpath('src'))
+modelLibrary = 'savedParameters/GRDusp1ModelLibrary';
+[SSAModel] = dusp1ModelLibrary_Final('fullSSAModel_100_2StateGen', false, modelLibrary);
+indsFreePars = [1,2,3,4,14,15,16,19,20,21,22,24,25,26];
+parnames = SSAModel.parameters(indsFreePars,1);
+
+nms = {'TVandSat','NoTV','NoSat','LinDecay','Mechanistic'};
+
+for i = 1:5
+    try
+        A{i}= load(['savedResults/SSALikelihood/SeqABC_',nms{i},'_MHResults']);
+        A{i}.value = A{i}.MHResultsAll.mhValue;
+        A{i}.smpl = A{i}.MHResultsAll.mhSamples;        
+    catch
+        A{i}= load(['savedResults/SSALikelihood/SeqABC_',nms{i},'_chain']);
+    end
+end
+legs = {'TV & Sat','No TV','No Sat','Linear','Mechanistic'};
+
+parnums = [1:4,12:14];
+np = length(parnums);
+for i=1
+    figure
+    for iii = 1:np-1
+        for jjj = iii+1:np
+            subplot(np-1,np-1,(iii-1)*(np-1)+jjj-1)
+            J = [floor(sum(~isnan(A{i}.value))/2):sum(~isnan(A{i}.value))];
+            scatter(A{i}.smpl(J,parnums(jjj))/log(10),A{i}.smpl(J,parnums(iii))/log(10),16,J)
+            xlabel(parnames{parnums(jjj)})
+            ylabel(parnames{parnums(iii)})
+            hold on
+        end
     end
 end
 figure
-plot(A.value(~isnan(A.value)))
-hold on
-plot(B.value(~isnan(B.value)))
-plot(C.value(~isnan(C.value)))
-plot(D.value(~isnan(D.value)))
-plot(E.value(~isnan(E.value)))
-legend
+for i = 1:5
+    J = [floor(sum(~isnan(A{i}.value))/2):sum(~isnan(A{i}.value))];
+    plot(A{i}.value(J))
+    hold on
+end
+legend(legs)
+
+figure
+for i = 1:5
+    J = [floor(sum(~isnan(A{i}.value))/2):sum(~isnan(A{i}.value))];
+    histogram(A{i}.value(J),'BinWidth',10,'Normalization','PDF')
+    hold on
+end
+legend(legs)
+
+figure
+for i = 1:5
+    J = [floor(sum(~isnan(A{i}.value))/2):sum(~isnan(A{i}.value))];
+    histogram(A{i}.value(J),'Normalization','cdf','DisplayStyle','stairs','BinWidth',10)
+    hold on
+end
+legend(legs)
+

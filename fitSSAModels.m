@@ -224,8 +224,22 @@ if isfile(tuningFile)
         error('fitSSAModels:tuningFile', ...
             '%s was saved for other free parameters; move or delete it.', tuningFile);
     end
-    covPost = S.covPost; scaleMH = S.scaleMH; valsFreePars = S.valsFreePars;
+    % Start from the parameters (and proposal covariance) in parsFile; the
+    % tuning file supplies only the tuning state. Each round writes the same
+    % values to both files, so they differ only if parsFile was changed
+    % elsewhere (git pull, BuildFinalParSet) -- then parsFile wins and an
+    % interrupted chain (which would continue from its own state) is dropped.
+    P = load(parsFile, covName);
+    covPost = S.covPost;
+    if isfield(P, covName), covPost = P.(covName); end
+    scaleMH = S.scaleMH;
     isTuning = S.isTuning; isFinal = S.isFinal; iRound = S.iRound;
+    if (isTuning || isFinal) && (~isequal(S.valsFreePars(:), valsFreePars(:)) || ...
+            ~isequal(S.covPost, covPost))
+        fprintf(['Parameters or covPost in %s differ from %s; starting from %s', ...
+            ' and discarding any interrupted chain.\n'], parsFile, tuningFile, parsFile);
+        if isfile(chainFile), delete(chainFile); end
+    end
     calibration = S.calibration;
     if ~isempty(calibration) && (~isequal(calibration.levels(:)', opts.levels(:)') || ...
             ~ssit.parest.calibrationOutlierMatches(calibration, opts.outlierFraction, []))
@@ -254,6 +268,12 @@ else
         covPost = 0.0001*eye(nPars);
     end
     scaleMH = 1; isTuning = true; isFinal = false; iRound = 0; calibration = [];
+    % Fresh start: the chain begins at <parName> from parsFile. A leftover
+    % chain file (e.g. pulled from git) would otherwise be resumed instead.
+    if isfile(chainFile)
+        fprintf('No tuning file; ignoring leftover %s and starting from %s.\n', chainFile, parsFile);
+        delete(chainFile);
+    end
 end
 
 while isTuning || isFinal
