@@ -595,9 +595,10 @@ SSAModel.solutionScheme = 'SSA';
 % 'Full_GR_DUSP1_Model'), so concurrent fits would overwrite each
 % other's code. The prefix includes the run tag and the process ID.
 SSAModel.propensityFilePrefix = ssaCodePrefix(tag, '');
-if isunix && ~ismac && cfg.fittingFinalModel < 10
-    % GR_DUSP1_Fitting_Final always turns the C++ SSA off here (quiet
-    % failures with nonlinear propensities on Linux). Instead, test it:
+if isunix && ~ismac
+    % GR_DUSP1_Fitting_Final turns the C++ SSA off here for models < 10
+    % (quiet failures with nonlinear propensities on Linux) and leaves it on,
+    % untested, for the mechanistic model. Instead, test it for every model:
     % use the C++ SSA only if it reproduces the MATLAB SSA and is faster.
     SSAModel.ssaOptions.useC = useCppSSA(SSAModel, 40000);
 end
