@@ -561,6 +561,7 @@ if cfg.linearDecay
     % First-order cytoplasmic decay (GR_DUSP1_Fitting_Final model 8).
     SSAModel.propensityFunctions(10) = {'degCyt0*rCyt'};
 end
+SSAModel = safeInputsForNegativeTime(SSAModel);
 if cfg.addCytReporter
     % Observed cytoplasmic count = rCyt + rCyt_complex: add a passive
     % reporter species rCytTotal (not used in any propensity) that tracks
@@ -616,6 +617,39 @@ allData = allData(allData.cyto_area_px>=12593 & allData.cyto_area_px<=17685 & is
 ModelTS.tSpan = unique(allData.time)';
 ModelTS.fittingOptions.modelVarsToFit = indsFreePars;
 ModelTS.parameters(indsFreePars,2) = num2cell(valsFreePars);
+end
+
+function model = safeInputsForNegativeTime(model)
+% The SSA starts at t = -500 (library initialTime). The library inputs
+%   ITTP  = 1+TTP1*(t^eta/(t^eta+tTTP^eta))*(t>0)
+%   Itrpt = (t<=T) + (t>T)*exp(-ktptl*(t-T)),   T = tau_elong+tptlTime
+%   IDex  = Dex0*exp(-gDex*(t-tau_elong))
+% are meant to be 1, 1 and (multiplied by (t>tau_elong)) irrelevant before
+% the Dex step. MATLAB gets there (complex*0 = 0), but the generated C++
+% SSA evaluates std::pow(t,eta) at t < 0 as NaN, and NaN*0 = NaN: the total
+% rate becomes NaN and every C++ trajectory freezes. The exponentials can
+% also overflow (0*Inf = NaN) for large rates, and t^eta itself overflows
+% for t > 0 when eta is large (180^eta = Inf for eta > ~136; Inf/Inf = NaN
+% in MATLAB too). The forms below are equal for t > 0, never NaN (for
+% ITTP, 1/(1+(tTTP/t)^eta) only goes to 1/(1+Inf) = 0), and give
+% ITTP = Itrpt = 1 for t <= 0. Only arithmetic and comparisons are used
+% (no max), so the expressions compile both in SSIT's C++ SSA and in its
+% plain-C fallback; (t>0)*t+(t<=0)*1e-300 keeps the base positive. Only
+% exact library forms are replaced (e.g. NoTV's ITTP = '1 + TTP1' is left
+% as is).
+safe = {'ITTP',  '1+TTP1*(t^eta/(t^eta+tTTP^eta))*(t>0)', ...
+                 '1+TTP1*(t>0)/(1+(tTTP/((t>0)*t+(t<=0)*1e-300))^eta)';
+        'Itrpt', '(t<=(tau_elong+tptlTime)) + (t>(tau_elong+tptlTime))*exp(-ktptl*(t-(tau_elong+tptlTime)))', ...
+                 '(t<=(tau_elong+tptlTime)) + (t>(tau_elong+tptlTime))*exp(-ktptl*(t>(tau_elong+tptlTime))*(t-(tau_elong+tptlTime)))';
+        'IDex',  'Dex0*exp(-gDex*(t-tau_elong))', ...
+                 'Dex0*exp(-gDex*(t>tau_elong)*(t-tau_elong))'};
+noSpace = @(s) regexprep(char(s), '\s', '');
+for i = 1:size(safe,1)
+    r = find(strcmp(model.inputExpressions(:,1), safe{i,1}), 1);
+    if ~isempty(r) && strcmp(noSpace(model.inputExpressions{r,2}), noSpace(safe{i,2}))
+        model.inputExpressions{r,2} = safe{i,3};
+    end
+end
 end
 
 function useC = useCppSSA(model, nSims)
