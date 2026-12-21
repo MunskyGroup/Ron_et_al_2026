@@ -54,8 +54,11 @@ function out = fitSSAModels(model, opts)
 %     3 (> 0.6) or 1.5 (> 0.45); otherwise the final run (finalSamples,
 %     thin finalThin) starts;
 %   * after each run, if the number of accepted samples exceeds the
-%     number of parameters, covPost = cov(samples) and the starting point
-%     is the best parameters found.
+%     number of parameters, the starting point is the best parameters
+%     found and, unless the acceptance was in range (0.2-0.45, when the
+%     final run uses the tuned covPost and scaleMH unchanged),
+%     covPost = cov(samples) and scaleMH is reset to 0.6 (in place of the
+%     update above).
 %
 % SSA settings: stages of levels runs per parameter set; with
 % enforceIndependence = false the same runs are used at all time points.
@@ -91,6 +94,11 @@ function out = fitSSAModels(model, opts)
 % before starting several runs in parallel.
 %   useCluster (false) -- as in GR_DUSP1_Fitting_Final: rng('shuffle') and
 %                         run SSIT's install (in ssitDir, '../../SSIT').
+%   setupOnly (false) -- set up the model, TS likelihood and prior, then
+%                         return out with fields model, cfg, SSAModel,
+%                         logExtra (= logL_TS + logPrior), logL_TS,
+%                         logPrior, indsFreePars and opts, without fitting.
+%                         Never rebuilds the model library (errors instead).
 arguments
     model
     opts.parsFile = 'savedParameters/Parameters_Final_DUSP1_w_GR_Binning'
@@ -125,6 +133,7 @@ arguments
     opts.dataFileGR = 'Data/GR_SSITcellresults_Final_Sep18.csv'
     opts.regenerateLibrary (1,1) logical = false
     opts.useCluster (1,1) logical = false
+    opts.setupOnly (1,1) logical = false
     opts.ssitDir = '../SSIT'
 end
 
@@ -182,13 +191,15 @@ initWorkingParsFile(parsFile, opts.sourceParsFile, opts.grBinFile, opts.grBinMod
 % The model library is machine specific (propensity functions and compiled
 % code): rebuild it if it is missing, lacks this model, or the model
 % cannot be set up and solved on this machine.
-ensureModelLibrary(cfg, opts.modelLibrary, opts.dataFileGR, opts.dataFileDusp1, opts.regenerateLibrary);
+if ~opts.setupOnly   % setupOnly never rebuilds the (shared) library
+    ensureModelLibrary(cfg, opts.modelLibrary, opts.dataFileGR, opts.dataFileDusp1, opts.regenerateLibrary);
+end
 try
     [SSAModel, ModelTS, allData, valsFreePars, log10PriorMean, log10PriorStd] = ...
         setupModel(cfg, parsFile, opts.modelLibrary, opts.dataFileDusp1, parName, opts.tag);
 catch err
-    if opts.regenerateLibrary
-        rethrow(err);   % already rebuilt in this call
+    if opts.regenerateLibrary || opts.setupOnly
+        rethrow(err);   % already rebuilt in this call, or setupOnly
     end
     fprintf('Setting up %s failed (%s); rebuilding the model library and retrying.\n', ...
         cfg.name, err.message);
@@ -214,6 +225,18 @@ elseif opts.usePrior
     logExtra = logPriorDUSP1;
 else
     logExtra = @(x) 0;
+end
+if opts.setupOnly
+    % Return the model setup without fitting (used, e.g., by
+    % compareABCChains to re-evaluate saved chain samples).
+    % logExtra = logL_TS + logPrior (each @(x) 0 when not included).
+    logL_TS = @(x) 0;  logPrior = @(x) 0;
+    if opts.includeTS, logL_TS = @(x) safeEval(TSLikelihood, x); end
+    if opts.usePrior,  logPrior = logPriorDUSP1; end
+    out = struct('model', cfg.name, 'cfg', cfg, 'SSAModel', SSAModel, ...
+        'logExtra', logExtra, 'logL_TS', logL_TS, 'logPrior', logPrior, ...
+        'indsFreePars', indsFreePars, 'opts', opts);
+    return
 end
 
 % Tuning state: resume if saved, otherwise start as GR_DUSP1_Fitting_Final.
@@ -267,7 +290,7 @@ else
     else
         covPost = 0.0001*eye(nPars);
     end
-    scaleMH = 1; isTuning = true; isFinal = false; iRound = 0; calibration = [];
+    scaleMH = 0.6; isTuning = true; isFinal = false; iRound = 0; calibration = [];
     % Fresh start: the chain begins at <parName> from parsFile. A leftover
     % chain file (e.g. pulled from git) would otherwise be resumed instead.
     if isfile(chainFile)
@@ -313,11 +336,18 @@ while isTuning || isFinal
     if isfile(chainFile), delete(chainFile); end
 
     % Update the proposal only if there are more accepted samples than
-    % parameters (as in GR_DUSP1_Fitting_Final).
+    % parameters (as in GR_DUSP1_Fitting_Final). A tuning run whose
+    % acceptance is already in range (0.2-0.45) keeps its covPost and
+    % scaleMH for the final run; only the starting point is updated.
     acc = MHResultsAll.mhAcceptance;
-    if acc*numel(MHResultsAll.mhValue) > size(MHResultsAll.mhSamples,2)
-        covPost = cov(MHResultsAll.mhSamples);
+    enoughAcc = acc*numel(MHResultsAll.mhValue) > size(MHResultsAll.mhSamples,2);
+    tunedOK = ~isFinal && acc >= 0.2 && acc <= 0.45;
+    covReplaced = enoughAcc && ~tunedOK;
+    if enoughAcc
         valsFreePars = parsBest;
+        if covReplaced
+            covPost = (cov(MHResultsAll.mhSamples) + covPost)/2;
+        end
         toSave = struct(parName, valsFreePars, covName, covPost);
         assertNotParametersFinal(parsFile);
         save(parsFile, '-struct', 'toSave', '-append');
@@ -338,6 +368,11 @@ while isTuning || isFinal
         scaleMH = scaleMH*1.5;
     else
         isFinal = true;
+    end
+    if covReplaced && isTuning
+        % New proposal covariance: restart its scale at 0.6 (overrides the
+        % acceptance-based update above, which applied to the old covPost).
+        scaleMH = 0.6;
     end
     if isTuning && ~isFinal && iRound >= opts.maxTuningRounds
         warning('Proposal tuning did not converge in %d runs; starting the final run.', iRound);
