@@ -117,7 +117,7 @@ if regenerate
         0, ...  % 'unbind'      ,1;
         -2]';    % 'degCyt0_TTP' ,0.01}
     log10PriorStd = 2*ones(size(log10PriorMean));
-    log10PriorStd(end-2) = 0.01; % Strong prior on cooperativity exponent.
+    log10PriorStd(end-2) = 0.1; % Strong prior on cooperativity exponent.
 
     ModelBase.fspOptions.initApproxSS = true;
 
@@ -435,7 +435,7 @@ if regenerate
 
     % Add Species
     GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addSpecies('TTP_offGene',2);
-    GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addSpecies('TTP_onGene',2);
+    GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addSpecies('TTP_onGene',0);
     GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addSpecies('TTP_rna',0);
     GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addSpecies('TTP_rCyt',0);
     GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addSpecies('p_TTP',0);
