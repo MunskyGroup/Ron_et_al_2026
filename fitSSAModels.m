@@ -107,7 +107,7 @@ arguments
     opts.grBinModel = 'combinedGRModel'
     opts.grInputScale (1,1) double {mustBePositive} = 1.5
     opts.modelLibrary = 'savedParameters/GRDusp1ModelLibrary'
-    opts.dataFileDusp1 = 'Data/DUSP1_SSITcellresults_Final_Sep18.csv'
+    opts.dataFileDusp1 = 'Data/DUSP1_Data_DAPInormalized.csv'
     opts.marginalsOnly (1,1) logical = false
     opts.kdeBiasCorrection {mustBeMember(opts.kdeBiasCorrection,{'none','jensen'})} = 'jensen'
     opts.outlierFraction (1,1) double = 1e-3
@@ -617,7 +617,7 @@ if cfg.addCytReporter
     SSAModel = SSAModel.loadData(dataFileDusp1, ...
         {'rna','num_nuc_noTS'; 'rCytTotal','num_cyto_spots'}, ...
         {[],[],['(TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))', ...
-        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)']}, {'replica'});
+        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)']}, {'replica'});
 end
 if cfg.tSpanFromMinus500
     SSAModel.tSpan = [-500, SSAModel.dataSet.times];
@@ -653,7 +653,8 @@ ModelTS.parameters(5:12,2) = num2cell(P.GRpars);
 ModelTS.parameters([1,2,3,4,19,24,25,26],2) = num2cell(P.Pars_KON_KOFF_KR_zeroOFF);
 ModelTS.parameters(zeroPars,2) = num2cell(zeros(size(zeroPars)));
 allData = readtable(dataFileDusp1);
-allData = allData(allData.cyto_area_px>=12593 & allData.cyto_area_px<=17685 & isnan(allData.time_tpl),:);
+allData = allData(allData.cyto_area_px>=12593 & allData.cyto_area_px<=17685 & ...
+    allData.normalized_dapi>-7.2586e-01 & allData.normalized_dapi<5.7325e-01 & isnan(allData.time_tpl),:);
 ModelTS.tSpan = unique(allData.time)';
 ModelTS.fittingOptions.modelVarsToFit = indsFreePars;
 ModelTS.parameters(indsFreePars,2) = num2cell(valsFreePars);

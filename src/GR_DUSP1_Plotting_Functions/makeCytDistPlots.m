@@ -188,7 +188,15 @@ for i = 1:length(timeIndsDat)
     datMean(i) = mean(dMatB(:,speciesIndDat));
     datSTD(i) = std(dMatB(:,speciesIndDat));
     dSorted = sort(dMatB(:,speciesIndDat)); l = length(dSorted);
-    datQuartiles(:,i) = dSorted([floor(l/4),floor(l/2),ceil(l*3/4)]);
+    if l>4
+        datQuartiles(:,i) = dSorted([floor(l/4),floor(l/2),ceil(l*3/4)]);
+    elseif l==3
+        datQuartiles(:,i) = [1,2,3];
+    elseif l==2
+        datQuartiles(:,i) = [1,1,2];
+    else
+        datQuartiles(:,i) = [1,1,1];
+    end        
     
 end
 

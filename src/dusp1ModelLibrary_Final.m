@@ -5,7 +5,7 @@ arguments
     regenerate = false
     modelLibrary = 'savedParameters/GRDusp1ModelLibrary'
     dataFileGR = 'Data/GR_SSITcellresults_Final_Sep18.csv';
-    dataFileDusp1 = 'Data/DUSP1_SSITcellresults_Final_Sep18.csv';
+    dataFileDusp1 = 'Data/DUSP1_Data_DAPInormalized.csv';
 end
 
 if regenerate
@@ -251,7 +251,7 @@ if regenerate
     ModelDUSP1_100nM = ModelDUSP1.loadData(dataFileDusp1,...
         {'rna','num_nuc_noTS'},...
         {[],[],['(TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))', ...
-        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)']},{'replica'});
+        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)']},{'replica'});
     ModelDUSP1_100nM.parameters{13,2} = 100;
     save(modelLibrary,"ModelDUSP1_100nM",'-append')
 
@@ -301,7 +301,7 @@ if regenerate
         {'rna','num_nuc_noTS'; ...
         'rCyt','num_cyto_spots'},...
         {[],[],['(TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))', ...
-        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)']},{'replica'});
+        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)']},{'replica'});
     fullODEModel_100.parameters(13,:) = {'Dex0',100};    %% Alt SSA Model With GR -| KOFF
     fullODEModel_100 = fullODEModel_100.solve(solver='ode');
     save(modelLibrary,"fullODEModel_100",'-append')
@@ -320,28 +320,28 @@ if regenerate
         {'rna','num_nuc_noTS'; ...
         'rCyt','num_cyto_spots'},...
         {[],[],['(TAB.dex_conc==0.3|(TAB.dex_conc==0&TAB.time==0))', ...
-        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)']},{'replica'});
+        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)']},{'replica'});
     fullSSAModel_0p3_2StateGen.parameters(13,:) = {'Dex0',0.3};
 
     fullSSAModel_1_2StateGen = fullSSAModel.loadData(dataFileDusp1,...
         {'rna','num_nuc_noTS'; ...
         'rCyt','num_cyto_spots'},...
         {[],[],['(TAB.dex_conc==1|(TAB.dex_conc==0&TAB.time==0))', ...
-        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)']},{'replica'});
+        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)']},{'replica'});
     fullSSAModel_1_2StateGen.parameters(13,:) = {'Dex0',1};
 
     fullSSAModel_10_2StateGen = fullSSAModel.loadData(dataFileDusp1,...
         {'rna','num_nuc_noTS'; ...
         'rCyt','num_cyto_spots'},...
         {[],[],['(TAB.dex_conc==10|(TAB.dex_conc==0&TAB.time==0))', ...
-        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)']},{'replica'});
+        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)']},{'replica'});
     fullSSAModel_10_2StateGen.parameters(13,:) = {'Dex0',10};
 
     fullSSAModel_100_2StateGen = fullSSAModel.loadData(dataFileDusp1,...
         {'rna','num_nuc_noTS'; ...
         'rCyt','num_cyto_spots'},...
         {[],[],['(TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))', ...
-        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)']},{'replica'});
+        '&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)']},{'replica'});
     fullSSAModel_100_2StateGen.parameters(13,:) = {'Dex0',100};
     
     save(modelLibrary,"fullSSAModel_0p3_2StateGen","fullSSAModel_1_2StateGen", ...
@@ -366,6 +366,7 @@ if regenerate
 
 
 %% Tryptolide
+% For tryptolide data, because we have so few cells, we remove the gate on DAPI.
     ModelTPl = fullSSAModel_100_2StateGen;
     ModelTPl.dataSet = [];
 
@@ -376,7 +377,8 @@ if regenerate
         {[],[],['((TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))&isnan(TAB.time_tpl)&(TAB.time<=',num2str(tptlTime),')|', ...      %Dex=100 or iniital time and before TPL
         '(TAB.dex_conc==0&TAB.time_tpl==0&',num2str(tptlTime),'==0)&TAB.time>=TAB.time_tpl|', ...        %TPL given at time 0
         '(TAB.dex_conc==100&TAB.time_tpl==',num2str(tptlTime),'))&', ...                                 %TPL given at later time
-        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685']},{'replica'});
+        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&((TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01)|',...
+        '(TAB.time>TAB.time_tpl))']},{'replica'});
     ModelTPl_0min.parameters(17,:) = {'tptlTime',0};
     
     tptlTime = 20;
@@ -386,7 +388,8 @@ if regenerate
         {[],[],['((TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))&isnan(TAB.time_tpl)&(TAB.time<=',num2str(tptlTime),')|', ...      %Dex=100 or iniital time and before TPL
         '(TAB.dex_conc==0&TAB.time_tpl==0&',num2str(tptlTime),'==0)&TAB.time>=TAB.time_tpl|', ...        %TPL given at time 0
         '(TAB.dex_conc==100&TAB.time_tpl==',num2str(tptlTime),'))&', ...                                 %TPL given at later time
-        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685']},{'replica'});
+        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&((TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01)|',...
+        '(TAB.time>TAB.time_tpl))']},{'replica'});
     ModelTPl_20min.parameters(17,:) = {'tptlTime',20};
     
     tptlTime = 75;
@@ -396,7 +399,8 @@ if regenerate
         {[],[],['((TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))&isnan(TAB.time_tpl)&(TAB.time<=',num2str(tptlTime),')|', ...      %Dex=100 or iniital time and before TPL
         '(TAB.dex_conc==0&TAB.time_tpl==0&',num2str(tptlTime),'==0)&TAB.time>=TAB.time_tpl|', ...        %TPL given at time 0
         '(TAB.dex_conc==100&TAB.time_tpl==',num2str(tptlTime),'))&', ...                                 %TPL given at later time
-        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685']},{'replica'});
+        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&((TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01)|',...
+        '(TAB.time>TAB.time_tpl))']},{'replica'});
     ModelTPl_75min.parameters(17,:) = {'tptlTime',75};
     
     tptlTime = 150;
@@ -406,7 +410,8 @@ if regenerate
         {[],[],['((TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))&isnan(TAB.time_tpl)&(TAB.time<=',num2str(tptlTime),')|', ...      %Dex=100 or iniital time and before TPL
         '(TAB.dex_conc==0&TAB.time_tpl==0&',num2str(tptlTime),'==0)&TAB.time>=TAB.time_tpl|', ...        %TPL given at time 0
         '(TAB.dex_conc==100&TAB.time_tpl==',num2str(tptlTime),'))&', ...                                 %TPL given at later time
-        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685']},{'replica'});
+        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&((TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01)|',...
+        '(TAB.time>TAB.time_tpl))']},{'replica'});
     ModelTPl_150min.parameters(17,:) = {'tptlTime',150};
 
     tptlTime = 180;
@@ -416,7 +421,8 @@ if regenerate
         {[],[],['((TAB.dex_conc==100|(TAB.dex_conc==0&TAB.time==0))&isnan(TAB.time_tpl)&(TAB.time<=',num2str(tptlTime),')|', ...      %Dex=100 or iniital time and before TPL
         '(TAB.dex_conc==0&TAB.time_tpl==0&',num2str(tptlTime),'==0)&TAB.time>=TAB.time_tpl|', ...        %TPL given at time 0
         '(TAB.dex_conc==100&TAB.time_tpl==',num2str(tptlTime),'))&', ...                                 %TPL given at later time
-        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685']},{'replica'});
+        'TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&((TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01)|',...
+        '(TAB.time>TAB.time_tpl))']},{'replica'});
     ModelTPl_180min.parameters(17,:) = {'tptlTime',180};
 
     save(modelLibrary,"ModelTPl_0min","ModelTPl_20min",...

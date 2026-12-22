@@ -148,9 +148,9 @@ end
 % -------------------------------------------------------------------------
 
 %% Extract replica data
-dataFileDusp1 = 'Data/DUSP1_SSITcellresults_Final_Sep18.csv';
+dataFileDusp1 = 'Data/DUSP1_Data_DAPInormalized.csv';
 allData = readtable(dataFileDusp1);
-allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&isnan(allData.time_tpl),:);
+allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&allData.normalized_dapi>-7.2586e-01&allData.normalized_dapi<5.7325e-01&isnan(allData.time_tpl),:);
 allData = allData((allData.dex_conc == 100)|(allData.time == 0),:);
 %
 means_v_t = cell(1,length(times));

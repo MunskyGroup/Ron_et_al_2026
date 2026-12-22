@@ -127,9 +127,9 @@ for kCompartment = 1:2
 
     %% Define Cell Counts at Each Time for Each Experiment
     % CellCounts = {[100,100,100,100],[100,100,100,100],[100,100,100,100,100],[100,100,100,100],[100,100,100,100]};
-    dataFileDusp1 = 'Data/DUSP1_SSITcellresults_Final_Sep18.csv';
+    dataFileDusp1 = 'Data/DUSP1_Data_DAPInormalized.csv';
     allData = readtable(dataFileDusp1);
-    allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685,:);
+    allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&((allData.normalized_dapi>-7.2586e-01&allData.normalized_dapi<5.7325e-01)|allData.time>allData.time_tpl),:); % no DAPI gate after TPL
     allData = allData((allData.dex_conc == 100)|(allData.dex_conc == 0 & allData.time_tpl==0)|(allData.time == 0),:);
     for iTPL = 1:5
         for j = 1:length(mod(iTPL).t_abs_Mod)

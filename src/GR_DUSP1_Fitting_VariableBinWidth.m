@@ -145,7 +145,7 @@ fitOptions = optimset('Display','iter','MaxIter',500);
 fitIters = 10;
 
 dataFileGR = 'Data/GR_SSITcellresults_Final_Sep18.csv';
-dataFileDusp1 = 'Data/DUSP1_SSITcellresults_Final_Sep18.csv';
+dataFileDusp1 = 'Data/DUSP1_Data_DAPInormalized.csv';
 
 metricsFile = 'savedResults/Metrics_VariableBinWidth.mat';
 
@@ -428,7 +428,7 @@ DUSP1_Model_100nM.parameters(5:12,2) = num2cell(GRpars);
 
 % Load data for Transcription Sites.
 allData = readtable(dataFileDusp1);
-allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&isnan(allData.time_tpl),:);
+allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&allData.normalized_dapi>-7.2586e-01&allData.normalized_dapi<5.7325e-01&isnan(allData.time_tpl),:);
 
 % Number of cells
 nDUSP1Nuc = sum(DUSP1_Model_100nM.dataSet.nCells);
@@ -1012,7 +1012,7 @@ if refitDUSP1cyt && ~isempty(DUSP1modelcyt) || ~makePredictions % Skip this if o
 
         % Load data for TS model
         allData = readtable(dataFileDusp1);
-        allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&isnan(allData.time_tpl),:);
+        allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&allData.normalized_dapi>-7.2586e-01&allData.normalized_dapi<5.7325e-01&isnan(allData.time_tpl),:);
         ModelTS.tSpan = unique(allData.time)';
 
         % Set number of sims
@@ -1573,7 +1573,7 @@ if ~isempty(DUSP1modelcyt) && makePredictions
 
             % Load data for TS model
             allData = readtable(dataFileDusp1);
-            allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&isnan(allData.time_tpl),:);
+            allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&allData.normalized_dapi>-7.2586e-01&allData.normalized_dapi<5.7325e-01&isnan(allData.time_tpl),:);
             ModelTS.tSpan = unique(allData.time)';
 
             % Set number of sims
@@ -2033,7 +2033,7 @@ if makeTitrPlots
     % Objective function for just the TS analyses -- see function description
     % below. Only using time point 0 and 75 for the titration study.
     allData = readtable(dataFileDusp1);
-    allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&(allData.time==0|allData.time==75),:);
+    allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&allData.normalized_dapi>-7.2586e-01&allData.normalized_dapi<5.7325e-01&(allData.time==0|allData.time==75),:);
     
     % Reset SSA codes to make sure current version is being used.
     ModelTtr.ssaOptions.computeFile = [];
@@ -2068,7 +2068,7 @@ if makeTitrPlots
             ModelTtr = ModelTtr.loadData(dataFileDusp1,...
                 {'rna','num_nuc_noTS'; ...
                 'rCyt','num_cyto_spots'},...
-                {[],[],['TAB.dex_conc==',DecConcStr{i},'&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&isnan(TAB.time_tpl)&TAB.time==75']},{'replica'});
+                {[],[],['TAB.dex_conc==',DecConcStr{i},'&TAB.cyto_area_px>=12593&TAB.cyto_area_px<=17685&TAB.normalized_dapi>-7.2586e-01&TAB.normalized_dapi<5.7325e-01&isnan(TAB.time_tpl)&TAB.time==75']},{'replica'});
             ModelTtr.ssaOptions.nSimsPerExpt = 10000/length(ModelTtr.tSpan);
 
             ModelTtr.ssaOptions.computeFile = [];
@@ -2543,7 +2543,7 @@ if ~isempty(finalDUSP1model) && makeTSPlots
         % Objective function for just the TS analyses -- see function description
         % below.
         allData = readtable(dataFileDusp1);
-        allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685,:);
+        allData = allData(allData.cyto_area_px>=12593&allData.cyto_area_px<=17685&((allData.normalized_dapi>-7.2586e-01&allData.normalized_dapi<5.7325e-01)|allData.time>allData.time_tpl),:); % no DAPI gate after TPL
 
         % Pull the previously identified delay and assume that this delay comes
         % exclusively from nascent mRNA elongation.

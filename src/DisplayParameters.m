@@ -1,7 +1,7 @@
 function [] = DisplayParameters()
 modelLibrary = 'savedParameters/GRDusp1ModelLibrary';
-dataFileGR = 'Data_Aug2025/GR_SSITcellresults_Final_Sep18.csv';
-dataFileDusp1 = 'Data_Aug2025/DUSP1_SSITcellresults_Final_Sep18.csv';
+dataFileGR = 'Data/GR_SSITcellresults_Final_Sep18.csv';
+dataFileDusp1 = 'Data/DUSP1_Data_DAPInormalized.csv';
 savedParsFile = 'savedParameters/Parameters_Final';
 
 % Full display index list: includes GR shared params (5:12) and kDTTP (16)
