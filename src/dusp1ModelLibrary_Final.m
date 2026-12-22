@@ -117,6 +117,7 @@ if regenerate
         0, ...  % 'unbind'      ,1;
         -2]';    % 'degCyt0_TTP' ,0.01}
     log10PriorStd = 2*ones(size(log10PriorMean));
+    log10PriorStd(end-2) = 0.01; % Strong prior on cooperativity exponent.
 
     ModelBase.fspOptions.initApproxSS = true;
 
@@ -478,9 +479,6 @@ if regenerate
         'propensity','kbind*TTP_rCyt*p_TTP^TTP_eta'  ,...
         'stoichiometry',{{'TTP_rCyt',-1;'p_TTP',-1;'TTP_rCyt_complex',1}},...
         'parameters',{{'kbind',1;'TTP_eta',5}}));
-
-    % Add dummy parameter to keep consistent ordering with previous version.
-    GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addParameter({'TTP_eta',5});
     
     % TTP protein - DUSP1 RNA binding
     GR_DUSP1_TTP_Model_2 = GR_DUSP1_TTP_Model_2.addReaction(struct(...
