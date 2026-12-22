@@ -284,6 +284,7 @@ if isfile(tuningFile)
         fprintf('Resuming sequential ABC tuning from %s (round %d, scaleMH = %g).\n', tuningFile, iRound, scaleMH);
     end
 else
+    % Specify proposal in first run through.
     P = load(parsFile, covName);
     if isfield(P, covName)
         covPost = P.(covName);
@@ -306,7 +307,11 @@ while isTuning || isFinal
         nSamples = opts.finalSamples; thin = opts.finalThin;
     end
     covProp = scaleMH*covPost + 1e-6*eye(nPars);
-    covProp = (covProp + covProp')/2;
+    if max(eig(covProp))>2
+        disp('One or more proposal direction is >2. Adding constraints.')
+        covProp = inv(inv(covProp)+0.5*diag(length(covProp)));
+    end
+    covProp = (covProp + covProp')/2; % enforce symmetry
     proposal = @(x) x + mvnrnd(0*x, covProp);
     if ~isfile(chainFile)
         % New run (otherwise an interrupted run is resumed from chainFile).
@@ -369,11 +374,11 @@ while isTuning || isFinal
     else
         isFinal = true;
     end
-    if covReplaced && isTuning
+    % if covReplaced && isTuning
         % New proposal covariance: restart its scale at 0.6 (overrides the
         % acceptance-based update above, which applied to the old covPost).
-        scaleMH = 0.6;
-    end
+        % scaleMH = 0.6;
+    % end
     if isTuning && ~isFinal && iRound >= opts.maxTuningRounds
         warning('Proposal tuning did not converge in %d runs; starting the final run.', iRound);
         isFinal = true;
